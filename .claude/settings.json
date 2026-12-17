@@ -18,7 +18,10 @@
             "Bash(git log *)",
             "Bash(podman)",
             "Bash(podman stop *)",
-            "Bash(podman ps *)"
+            "Bash(podman ps *)",
+            "Bash(docker)",
+            "Bash(docker stop *)",
+            "Bash(docker ps *)"
         ],
         "ask": [
             "Edit(/pom.xml)",

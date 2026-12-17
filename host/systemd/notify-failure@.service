@@ -1,0 +1,11 @@
+# Started through OnFailure= by the scrub and backup units: sends a phone notification
+# naming the unit that failed.
+[Unit]
+Description=Phone notification that %i failed
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homeserver/host.env
+ExecStart=/usr/bin/curl -fsS -m 30 -d "nas: %i failed, see 'journalctl -u %i'" https://ntfy.sh/${NTFY_TOPIC}

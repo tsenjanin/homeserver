@@ -1,0 +1,14 @@
+[Unit]
+Description=Offsite restic backup of /tank
+RequiresMountsFor=/tank
+Wants=network-online.target
+After=network-online.target
+OnFailure=notify-failure@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homeserver/host.env
+# Without this, restic running as a system service has no HOME and so no cache.
+Environment=RESTIC_CACHE_DIR=/var/cache/restic
+CacheDirectory=restic
+ExecStart=/usr/local/bin/tank-backup.sh

@@ -355,4 +355,30 @@ Twice a year: test a restore, and remove old devices from the Tailscale admin co
 
 ## Tested in throwaway containers
 
-No entries yet. Each entry records the date, what was tested (image and exact version, or the config option), how it was tested, and the result, newest first. Only results from throwaway test containers or upstream docs and source go here; nothing tested on the server itself.
+Each entry records the date, what was tested (image and exact version, or the config option), how it was tested, and the result, newest first. Only results from throwaway test containers or upstream docs and source go here; nothing tested on the server itself.
+
+**2026-12-17: Samba 4.25.3 with `host/smb.conf` (`fedora:45` container).** `testparm -s` loads the file with no errors; `smbd` starts with it and listens only on 445 (IPv4 and IPv6). Samba 4.25 renamed `smb ports` to `server smb transports`. `workgroup = WORKGROUP`, `map to guest = never` and `directory mask = 0755` are the defaults, so they're left out. The systemd unit is `smb.service`; `nmb.service` isn't needed with NetBIOS disabled. Not tested: client connections and the `samba_share_t` label (no SELinux in the container); both are checked in `vm/README.md`.
+
+**2026-12-17: Gitea `docker.gitea.com/gitea:28.4-rootless` (Gitea 28.4.0).** Ran `gitea/compose.yaml` as project `claude-test-gitea` with an override that swapped `/tank` for scratch folders and published only on `127.0.0.1:13000/12222`.
+- Starts; every process (`dumb-init`, `gitea`) runs as `1000:1000`; `cap_drop: ALL` and `no-new-privileges` don't get in its way.
+- The built-in SSH server listens on 2222 inside the container.
+- `GITEA__*` environment variables are written into `/etc/gitea/app.ini`. Repositories go to `/var/lib/gitea/git/repositories` and LFS to `/var/lib/gitea/git/lfs`, both on the `git` mount. SQLite is at `/var/lib/gitea/data/gitea.db`.
+- Gitea generates `INTERNAL_TOKEN` and `JWT_SECRET` itself; `SECRET_KEY` comes from `.env`. `gitea generate secret SECRET_KEY` prints a 64-character secret. `gitea admin user create --admin` works.
+- Compose refuses to start while a required `.env` variable is missing.
+- The nested `git` mount leaves an empty root-owned `git` folder inside `data`; harmless.
+- Not tested here: HTTP and SSH access from outside the container (`curl` and `ssh` are denied on the test machine), and the SELinux relabel (the test machine's Docker runs with SELinux off). Both are checked in `vm/README.md`.
+
+**2026-12-17: Fedora 45 packages and configs (`fedora:45` container).**
+- `dnf5-plugin-automatic` 5.4.10: defaults in `/usr/share/dnf5/dnf5-plugins/automatic.conf`, overrides in `/etc/dnf/automatic.conf`. Keys `upgrade_type`, `apply_updates` and `reboot` exist under `[commands]`. Timer: `dnf5-automatic.timer`.
+- snapper 0.13.0: config keys `TIMELINE_CREATE`, `TIMELINE_CLEANUP` and `TIMELINE_LIMIT_{HOURLY,DAILY,WEEKLY,MONTHLY,QUARTERLY,YEARLY}`. `QUARTERLY` is new and defaults to 0. Timers: `snapper-timeline.timer` (hourly) and `snapper-cleanup.timer`.
+- btrfs-progs 7.1: `btrfs device stats --check` returns non-zero if any counter isn't zero.
+- `dnf config-manager addrepo --from-repofile=…` works on dnf5 for both the Docker and Tailscale repos. Tailscale's site still shows the dnf4 `--add-repo` form. Fedora 45 packages exist: docker-ce 29.10.2, docker-compose-plugin 5.8.1, containerd.io 2.4.3, tailscale 1.102.5. docker-ce requires `container-selinux`.
+- Package names confirmed: `restic` (0.19.1), `smartmontools` (7.5), `policycoreutils-python-utils`.
+- `shellcheck` 0.11 reports nothing on `host/bin/*.sh`; `systemd-analyze verify` reports nothing on `host/systemd/*`.
+
+**2026-12-17: from upstream docs and the test machine.**
+- Docker CE 29.10.2 on Fedora 45 runs containers without SELinux support unless `daemon.json` sets `"selinux-enabled": true` (default `false`; `docker info` lists no `selinux`). It logs to `json-file` without rotation by default.
+- systemd: `RequiresMountsFor=` adds `Requires=` and `After=` on the mount units for the path.
+- restic reads `RESTIC_REPOSITORY`, `RESTIC_PASSWORD`, `RESTIC_CACHE_DIR`, `B2_ACCOUNT_ID` and `B2_ACCOUNT_KEY` from the environment.
+- Gitea dropped the `1.` prefix: 1.27.3 was followed by 28.0.0 on 2026-09-30; the current release is 28.4.0. Docker tags: `28.4`, `28.4-rootless`.
+- `/sys/fs/btrfs/<fsid>/devices/` lists a btrfs filesystem's member devices; entries are partitions when btrfs sits on a partition.

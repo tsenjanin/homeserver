@@ -1,0 +1,4 @@
+{
+  "selinux-enabled": true,
+  "log-driver": "journald"
+}

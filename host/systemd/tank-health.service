@@ -1,0 +1,9 @@
+[Unit]
+Description=Health check for /tank (btrfs errors, SMART)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homeserver/host.env
+ExecStart=/usr/local/bin/tank-health.sh

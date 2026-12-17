@@ -4,7 +4,11 @@ Rules for Claude and any other AI agent working in this repo, plus the handoff l
 
 ## What this repo is
 
-The spec and implementation for a private home server. `SPEC.md` is the source of truth for what gets built and why. Implementations (compose files, host configs, scripts, systemd units) follow it. If an implementation needs to differ from the spec, say so and propose the spec change; never diverge silently.
+The concept and the implementation for a private home server. `SPEC.md` is the concept: what gets built and why, with example configs. Treat it as a starting point, not a blueprint; its examples can be wrong or out of date. The implementation files (compose files, host configs, scripts, systemd units, step-by-step guides) are what actually gets deployed. When an implementation differs from the spec, record the difference and the reason (in the handoff, and in the spec once the owner agrees); never diverge silently.
+
+### Where things run
+
+This machine, where agents work, is only for writing the repo and for throwaway container tests. Phase 1 (a VMware Workstation VM) and the real server run on a separate, clean device. Guides must start from nothing: no files, tools or state from this machine; the repo reaches the server through `git clone`.
 
 ## Rules
 
@@ -59,10 +63,58 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 - Compose files: pinned minor version tags, ports bound to `${TS_IP}`, SELinux `:Z`/`:z` on every volume, non-root user, data under `/tank`.
 - Secrets only in gitignored `.env` files; keep `.env.example` in sync with every variable used.
 - Host scripts in Bash. Comments only where needed, explaining what a block does rather than each line.
+- Step-by-step guides: `vm/` holds the guide for the phase 1 VMware Workstation VM; a separate guide covers the real machine (phases 2 and 3). Each guide can be followed top to bottom on its own, with copy-pasteable commands.
 
 ## Session handoff
 
 Newest first. Keep each entry short: what changed, what was tested, what's open, what's next. New entries are added through rule 7.
+
+### 2026-12-17 (VM implementation)
+
+- **Done:** `.gitignore`; `host/` (fstab line, `dnf/automatic.conf`, sysctl, Docker drop-in, new `docker/daemon.json`, lid config, systemd units and timers incl. new `notify-failure@.service`, `bin/tank-health.sh`, `bin/tank-backup.sh`, `smb.conf`); `gitea/compose.yaml`; `vm/README.md` (step-by-step VMware guide, incl. the Samba network drive, phone/PC over Tailscale and practice runs); README status; spec's Tested section. The two `.env.example` templates were handed to the owner from the scratchpad: the `Read(.env.*)` deny rule also blocks agents from writing them.
+- **Tested:** see the spec's Tested section, 2026-12-17 (Gitea 28.4-rootless stack, Samba 4.25.3 config, Fedora 45 packages/configs/repos, shellcheck, `systemd-analyze verify`). Clean-up done; no `claude-test` leftovers; test-only images removed.
+- **Differences from the spec** (spec update waits for the owner's OK):
+  1. Gitea: `docker.gitea.com/gitea:28.4-rootless` instead of `gitea:1.26` (rootless, per the owner's "proceed as per spec" and its non-root rule); config and data in `/tank/appdata/gitea/{config,data}`, repos in `/tank/git/gitea`; install locked, `SECRET_KEY` in `.env`, admin created with the CLI; registration off, sign-in required; `cap_drop: ALL`, `no-new-privileges`; `ROOT_URL` is plain http over the tailnet.
+  2. `host/docker/daemon.json`: `"selinux-enabled": true` (without it `:Z` does nothing on Docker CE) and `journald` logging (default `json-file` never rotates).
+  3. `tank-health.sh`: checks that `/tank` is mounted, reads member devices from `/sys/fs/btrfs/<fsid>/devices/`, `SMART_CHECK` and `SMARTCTL_ARGS` settings.
+  4. Scrub and backup units notify through `OnFailure=notify-failure@%n.service`; backup sets `RESTIC_CACHE_DIR`; backup runs at 03:00.
+  5. Host settings file: `/etc/homeserver/host.env`, from `host/.env.example`.
+  6. Samba shares `/tank/files/share`, not `/tank/files` (keeps `samba_share_t` relabelling off snapper's read-only `.snapshots`). Tailnet-only through firewalld (`tailscale0` trusted, no samba service in the LAN zone), not Samba's `interfaces`/`bind interfaces only`, which would miss `tailscale0` at boot. NetBIOS off, port 445 only. Samba was added to the VM phase at the owner's request.
+- **UNVERIFIED, the owner checks while following `vm/README.md`:** `selinux-enabled` working with docker-ce on Fedora 45 (`name=selinux`, `container_t`); VMware SATA disk by-id names; Gitea over HTTP and SSH from PC and phone; Samba from Windows/macOS/Linux/iOS/Android over Tailscale and blocked from the LAN; reboot order; the degraded-mount practice (does `LABEL=tank` resolve with a disk missing); `python3` on Fedora Server for the MagicDNS one-liner; Fedora 45 installer screens; VMware's guest OS list.
+- **Defaults used for earlier open questions:** Cockpit only (no RDP); Tailscale name `nas`; NAT networking; backups optional, to a local practice repo. Owner to confirm rootless Gitea.
+- **Settings friction:** `curl` deny blocks HTTP checks against test containers; `.env.*` deny blocks writing templates. The owner may narrow these (e.g. allow `curl http://127.0.0.1:*`, deny only `.env` and `.env.local`).
+- **Watch:** Gitea 28 routes mirrors through an internal proxy with new egress rules; check when setting up push mirrors to Bitbucket or Azure Repos.
+- **Next:** owner runs `vm/README.md` and reports results; record them, fix the guide; then the real-machine guide and `downloads/` (gluetun needs a root exception).
+
+### 2026-12-16 (review session)
+
+- **Done:** reviewed the repo; no repo files changed. Owner decisions: `SPEC.md` is a concept, not a blueprint; phase 1 runs in **VMware Workstation** on a separate, clean device; `docker` allowed in `.claude/settings.json`; `.gitignore` gets added when needed. A `claude-test-fedora` (`fedora:45`) run was interrupted before giving results; container and image removed.
+- **Checked against upstream docs, not yet tested** (log in the spec's Tested section once tested):
+  - Gitea dropped the `1.` prefix: 1.27.3 was followed by 28.0.0 (2026-09-30); current is 28.4.0 (2026-11-15). Docker Hub `gitea/gitea` has `28.4`, `28.4-rootless`, `28.4.0`, `latest`; `1.26` is stale (last 1.26.4, June 2026). Pin `28.4` / `28.4-rootless`, not `1.26`. Third-party write-ups list 28.0 breaking changes (`[server] DOMAIN` dropped in favour of `ROOT_URL`, self-registration off by default, Git ≥ 2.25); check the official changelog.
+  - Gitea rootless image (docs, plus the `release/v1.26` app.ini template, recheck for 28.4): data `/var/lib/gitea`, config `/etc/gitea`, built-in SSH server only, repos `/var/lib/gitea/git/repositories`, LFS `/var/lib/gitea/git/lfs`, SQLite `/var/lib/gitea/data/gitea.db`. Runs as 1000:1000 by default or as `user:`; host folders must be owned by that UID. Rootless and rootful data layouts aren't interchangeable. UNVERIFIED: internal SSH port (believed 2222).
+  - Docker docs: Fedora 43–45 supported; `dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo`; `dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin`; `systemctl enable --now docker`.
+  - UNVERIFIED: Tailscale's package page still shows the dnf4 form `dnf config-manager --add-repo .../stable/fedora/tailscale.repo`; on Fedora 45's dnf5 it should be `addrepo --from-repofile`.
+- **Still to verify** (throwaway containers unless noted): `dnf5-automatic` config file location and keys; snapper `set-config` keys and timer names; `btrfs device stats --check`; Docker and Tailscale repos have Fedora 45 packages; `RequiresMountsFor=/tank` with `nofail` (systemd docs); whether `:Z` and `restorecon -R` fail on read-only snapper snapshots inside the labelled folder; VMware virtual disk `/dev/disk/by-id` names per controller type (SATA/SCSI/NVMe, `disk.EnableUUID`), which the owner checks in the VM.
+- **Review findings to resolve during implementation:**
+  1. The `git` subvolume is unused: the spec's Gitea example mounts only `/tank/appdata/gitea`, so repos land in `appdata`. Mount repos from a subfolder such as `/tank/git/gitea`, never a subvolume root (snapper's `.snapshots` lives there; see the relabel item above).
+  2. Samba shares `/tank/files`, the subvolume root, so the same relabel problem applies; share a subfolder or keep `restorecon` off `.snapshots`.
+  3. Non-root rule vs images: the standard Gitea image starts as root (s6 + OpenSSH) and runs only the app as `USER_UID`; `-rootless` runs everything as one UID. gluetun needs root plus `NET_ADMIN`; linuxserver images start as root, then drop to `PUID`. Proposal: rootless Gitea; rule becomes "the app process never runs as root; images that must start as root are listed as exceptions". Waiting on the owner.
+  4. `tank-health.sh`: `ata-*` matches nothing in the VM or behind USB, so the literal glob reaches `smartctl` and triggers a false alert every day. Fix: `nullglob`, take devices from `/sys/fs/btrfs/<uuid>/devices/`, a `SMART_CHECK=no` switch for the VM, `-d sat` for USB.
+  5. `.gitignore` is in the spec layout but missing; add it before any `.env` exists.
+  6. Gitea database type isn't stated (assume SQLite). Samba is missing from the README's install order.
+- **VM vs real machine:** the same `host/` and stack files serve both; only these steps differ, so `vm/README.md` is a standalone copy of the install guide with them swapped in:
+
+  | Area | VMware VM (phase 1) | Real machine (phases 2–3) |
+  | --- | --- | --- |
+  | Machine | VM: Fedora 64-bit guest, about 2 vCPU, 4 GB RAM, 40 GB boot disk | Laptop, then tower |
+  | Data drives | Two small virtual disks, no burn-in | Real drives, burn-in first |
+  | Disk names | By-id names depend on the virtual controller; check `ls -l /dev/disk/by-id` | `ata-*` on SATA/HBA, `usb-*` in the enclosure |
+  | SMART | Not available; health check skips it | On; `-d sat` behind USB bridges |
+  | Extras | open-vm-tools; VMware snapshots before risky steps; practise a drive failure by removing a virtual disk | Lid and battery settings (laptop only) |
+  | Network | NAT or bridged (Tailscale works with both) | Wired Ethernet |
+  | Offsite backup | Optional, test bucket or skip | Required |
+- **Open questions for the owner:** RDP or Cockpit only; rootless Gitea yes/no; the VM's Tailscale name (`nas`, deleted before phase 2, or `nas-vm`); VM network NAT or bridged; offsite backups in the VM or not; where the real-machine guide lives (e.g. `INSTALL.md`).
+- **Next:** VM implementation: `.gitignore`, `host/`, `gitea/` (pinned 28.4), `vm/README.md` for VMware Workstation, the real-machine guide. Verify the items above in throwaway containers and log the results in the spec. `downloads/` and Samba come later.
 
 ### 2026-12-16
 

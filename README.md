@@ -8,10 +8,11 @@ Private repo for my home server/NAS: Fedora Server, btrfs raid1, Docker Compose,
 - `CLAUDE.md`: rules for AI agents working in this repo, and the handoff log between sessions.
 - `host/`: host configuration (fstab, systemd units, scripts), copied into place by hand.
 - `gitea/`, `downloads/`: one Docker Compose stack each.
+- `vm/`: step-by-step guide for phase 1, the whole server in a VMware Workstation VM.
 
 ## Status
 
-Phase 1: Fedora Server VM on the main PC. See the Phases section in `SPEC.md`.
+Phase 1: Fedora Server VM in VMware Workstation. Follow `vm/README.md`. See the Phases section in `SPEC.md`.
 
 ## Secrets
 
