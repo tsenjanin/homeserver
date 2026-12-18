@@ -6,7 +6,7 @@ Rules for Claude and any other AI agent working in this repo, plus the handoff l
 
 The concept and the implementation for a private home server. `SPEC.md` is the concept: what gets built and why, with example configs. Treat it as a starting point, not a blueprint; its examples can be wrong or out of date. The implementation files (compose files, host configs, scripts, systemd units, step-by-step guides) are what actually gets deployed. When an implementation differs from the spec, record the difference and the reason (in the handoff, and in the spec once the owner agrees); never diverge silently.
 
-The documentation is an mdBook in `docs/`: the concept (included from `SPEC.md`), the step-by-step guides, and the configuration (included from `host/` and the stack folders). Its *Working on this book* chapter (`docs/src/appendix/this-book.md`) explains how it's put together.
+The documentation is an mdBook in `docs/`: a setup guide per machine, hardware, storage, the configuration files, maintenance and troubleshooting. The concept stays in `SPEC.md`, outside the book. `docs/README.md` explains how the book is put together.
 
 ### Where things run
 
@@ -66,9 +66,10 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 - Secrets only in gitignored `.env` files; keep `.env.example` in sync with every variable used.
 - Host scripts in Bash. Comments only where needed, explaining what a block does rather than each line.
 - Documentation goes in `docs/src`, with every chapter listed in `docs/src/SUMMARY.md`. Other folders exist only for files that get deployed.
-- Chapters include config files and spec sections instead of copying them, so there's one copy. Keep the `ANCHOR` comments in `SPEC.md`. Never include a `.env` file. Guide chapters use no includes, so they can also be read on GitHub.
-- Diagrams are Mermaid code blocks. When a config or guide changes, update the diagrams and tables that describe it, and the *Differences from the concept* chapter.
-- Step-by-step guides: `docs/src/vm/` holds the guide for the phase 1 VMware Workstation VM; a separate guide covers the real machine (phases 2 and 3). Each guide can be followed top to bottom on its own, with copy-pasteable commands.
+- Keep the book stupid simple: short, plain words, one way to do each thing. Add a diagram (a Mermaid code block) only if it explains something words don't. Don't explain the concept or organise by phases.
+- One numbered chapter per machine, with its steps as sub-chapters (1.1, 1.2, …): virtual machine, test machine (spare laptop), real machine (tower). `docs/src/vm/` is the first. Each guide can be followed top to bottom on its own, with copy-pasteable commands.
+- Maintenance and Troubleshooting are always the last two chapters. When something breaks or gets fixed, add it to Troubleshooting.
+- Chapters include config files instead of copying them, so there's one copy. Never include a `.env` file. Keep the `ANCHOR` comments around the hardware section in `SPEC.md`.
 
 ## Session handoff
 
@@ -76,12 +77,14 @@ Newest first. Keep each entry short: what changed, what was tested, what's open,
 
 ### 2026-12-18 (documentation as a book)
 
-- **Done:** `docs/`, an mdBook with the concept, the VM guide, the configuration and diagrams. `vm/README.md` moved to `docs/src/vm/`, one chapter per step, same step numbers, commands unchanged. `vm/` is gone: where older entries say `vm/README.md`, read `docs/src/vm/`. `SPEC.md` got `ANCHOR` comments, `docs/` in its repo layout and a test log entry. README and `.gitignore` (`docs/book/`) updated. Rule 3 and the conventions above now cover the book.
-- **Decisions:** the owner installs mdBook with cargo. Mermaid 12.4.1 (MIT, 5.7 MB) is stored in `docs/assets/` so the book works offline; 13.0.0 was only two days old. `docs/src/concept/differences.md` lists the differences from the spec; updating the spec itself still waits for the owner's OK.
+- **Done:** `docs/`, an mdBook. `vm/README.md` moved to `docs/src/vm/`, one sub-chapter per step, commands unchanged; its step N is now step 1.N. `vm/` is gone: where older entries say `vm/README.md`, read `docs/src/vm/`. After the owner's review: concept chapters and most diagrams removed, guides per machine instead of per phase, storage rewritten as plain explanations, new maintenance and troubleshooting chapters. README, `.gitignore` (`docs/book/`) and the conventions above updated.
+- **Decisions:** the owner installs mdBook with cargo. Mermaid 12.4.1 (MIT, 5.7 MB) is stored in `docs/assets/` so the book works offline. The differences from the spec are listed only in the 2026-12-17 entry; updating the spec still waits for the owner's OK.
 - **Tested:** see the spec's Tested section, 2026-12-18. Clean-up done.
+- **UNVERIFIED:** the troubleshooting procedures (dead drive, Gitea rollback, reinstall with existing `.snapshots`), to be tried in the VM.
+- **Found:** `/etc/homeserver/host.env` and `gitea/.env` are in neither the repo nor the backup. The maintenance chapter says to keep copies in a password manager; the real-machine guide should make that a step.
 - **Settings friction:** the `mdbook` deny rule also seems to block Bash commands that only contain an `mdbook …` line as text; use the file editing tools for those.
 - **Open:** everything open in the 2026-12-17 entry, including what the owner checks while following the VM guide.
-- **Next:** owner runs the VM guide and reports results; then the real-machine guide and `downloads/`, both placeholders in `SUMMARY.md`.
+- **Next:** owner runs the VM guide and reports results; then the test machine and real machine guides (placeholders in `SUMMARY.md`) and `downloads/`.
 
 ### 2026-12-17 (VM implementation)
 
