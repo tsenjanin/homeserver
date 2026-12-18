@@ -21,6 +21,7 @@ The same repo carries through all three phases; only the hardware and the storag
 3. **Full tower.** Once there is space. Internal enterprise HDDs in one btrfs raid1 filesystem, an HBA when the motherboard runs out of SATA ports. Moving = install Fedora Server, clone the repo, create the filesystem, copy data over, `docker compose up -d` per stack.
 
 ## Tower hardware
+<!-- ANCHOR: hardware -->
 
 Choose the case for its drive bays and airflow first; the rest is ordinary used-desktop parts.
 
@@ -45,6 +46,8 @@ sudo badblocks -b 4096 -wsv /dev/sdX
 ```
 
 Check power-on hours and reallocated or pending sectors before and after. `badblocks -w` erases the drive. Enterprise drives are also audibly loud when seeking, which matters if the tower ends up in a bedroom.
+
+<!-- ANCHOR_END: hardware -->
 
 ## Base system
 
@@ -247,12 +250,16 @@ sudo restorecon -R /tank/files
 
 ## Repo layout
 
-One folder per stack, so each one can be updated or restarted on its own; everything the host itself needs lives under `host/`.
+One folder per stack, so each one can be updated or restarted on its own; everything the host itself needs lives under `host/`. The documentation, including the step-by-step guides, is an mdBook in `docs/`.
 
 ```
 homeserver/
 ├── README.md
 ├── .gitignore
+├── docs/
+│   ├── book.toml
+│   ├── assets/
+│   └── src/
 ├── host/
 │   ├── fstab.tank
 │   ├── dnf/automatic.conf
@@ -357,7 +364,14 @@ Twice a year: test a restore, and remove old devices from the Tailscale admin co
 
 Each entry records the date, what was tested (image and exact version, or the config option), how it was tested, and the result, newest first. Only results from throwaway test containers or upstream docs and source go here; nothing tested on the server itself.
 
-**2026-12-17: Samba 4.25.3 with `host/smb.conf` (`fedora:45` container).** `testparm -s` loads the file with no errors; `smbd` starts with it and listens only on 445 (IPv4 and IPv6). Samba 4.25 renamed `smb ports` to `server smb transports`. `workgroup = WORKGROUP`, `map to guest = never` and `directory mask = 0755` are the defaults, so they're left out. The systemd unit is `smb.service`; `nmb.service` isn't needed with NetBIOS disabled. Not tested: client connections and the `samba_share_t` label (no SELinux in the container); both are checked in `vm/README.md`.
+**2026-12-18: mdBook 0.5.4 with Mermaid 12.4.1 (`fedora:45` container, `cargo install mdbook --locked`).** Built `docs/` from a copy of the repo without the `.env.example` files and opened the pages in headless Chromium.
+- The build has no errors or warnings, and no page has a broken internal link. Every included file resolves.
+- Diagrams render, also in a dark theme, and redraw when the theme is switched.
+- `mdbook serve` rebuilds when a file in `host/` changes (`extra-watch-dirs`). `SPEC.md` isn't in a watched folder.
+- Commands in the maintenance and troubleshooting chapters: the btrfs-progs 7.1, snapper, restic and `dnf system-upgrade` options exist, and the restic restore command restores a file. The procedures themselves (dead drive, rollback, reinstall) need a real btrfs filesystem and are marked `UNVERIFIED`.
+- Not tested: Firefox, the browser's print dialog, and how GitHub renders the guide chapters.
+
+**2026-12-17: Samba 4.25.3 with `host/smb.conf` (`fedora:45` container).** `testparm -s` loads the file with no errors; `smbd` starts with it and listens only on 445 (IPv4 and IPv6). Samba 4.25 renamed `smb ports` to `server smb transports`. `workgroup = WORKGROUP`, `map to guest = never` and `directory mask = 0755` are the defaults, so they're left out. The systemd unit is `smb.service`; `nmb.service` isn't needed with NetBIOS disabled. Not tested: client connections and the `samba_share_t` label (no SELinux in the container); both are checked in the VM guide (`docs/src/vm/`).
 
 **2026-12-17: Gitea `docker.gitea.com/gitea:28.4-rootless` (Gitea 28.4.0).** Ran `gitea/compose.yaml` as project `claude-test-gitea` with an override that swapped `/tank` for scratch folders and published only on `127.0.0.1:13000/12222`.
 - Starts; every process (`dumb-init`, `gitea`) runs as `1000:1000`; `cap_drop: ALL` and `no-new-privileges` don't get in its way.
@@ -366,7 +380,7 @@ Each entry records the date, what was tested (image and exact version, or the co
 - Gitea generates `INTERNAL_TOKEN` and `JWT_SECRET` itself; `SECRET_KEY` comes from `.env`. `gitea generate secret SECRET_KEY` prints a 64-character secret. `gitea admin user create --admin` works.
 - Compose refuses to start while a required `.env` variable is missing.
 - The nested `git` mount leaves an empty root-owned `git` folder inside `data`; harmless.
-- Not tested here: HTTP and SSH access from outside the container (`curl` and `ssh` are denied on the test machine), and the SELinux relabel (the test machine's Docker runs with SELinux off). Both are checked in `vm/README.md`.
+- Not tested here: HTTP and SSH access from outside the container (`curl` and `ssh` are denied on the test machine), and the SELinux relabel (the test machine's Docker runs with SELinux off). Both are checked in the VM guide (`docs/src/vm/`).
 
 **2026-12-17: Fedora 45 packages and configs (`fedora:45` container).**
 - `dnf5-plugin-automatic` 5.4.10: defaults in `/usr/share/dnf5/dnf5-plugins/automatic.conf`, overrides in `/etc/dnf/automatic.conf`. Keys `upgrade_type`, `apply_updates` and `reboot` exist under `[commands]`. Timer: `dnf5-automatic.timer`.

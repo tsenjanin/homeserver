@@ -81,7 +81,11 @@
             "Bash(wget *)",
             "Bash(ssh *)",
             "Bash(scp *)",
-            "Bash(nc *)"
+            "Bash(nc *)",
+            "Bash(sudo dnf *)",
+            "Bash(dnf *)",
+            "Bash(cargo *)",
+            "Bash(mdbook *)"
         ]
     }
 }

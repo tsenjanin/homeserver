@@ -4,15 +4,25 @@ Private repo for my home server/NAS: Fedora Server, btrfs raid1, Docker Compose,
 
 ## What's here
 
+- `docs/`: the documentation as a book ([mdBook](https://rust-lang.github.io/mdBook/)): the step-by-step setup guides, storage explained, the configuration files, maintenance and troubleshooting.
 - `SPEC.md`: the spec. What the server is and why: hardware, storage, services, backups, maintenance, hardening.
 - `CLAUDE.md`: rules for AI agents working in this repo, and the handoff log between sessions.
 - `host/`: host configuration (fstab, systemd units, scripts), copied into place by hand.
 - `gitea/`, `downloads/`: one Docker Compose stack each.
-- `vm/`: step-by-step guide for phase 1, the whole server in a VMware Workstation VM.
+
+## Read the docs
+
+With mdBook installed (`cargo install mdbook --locked`), from the repo root:
+
+```bash
+mdbook serve docs --open
+```
+
+The guides can also be read on GitHub, starting from [`docs/src/SUMMARY.md`](docs/src/SUMMARY.md).
 
 ## Status
 
-Phase 1: Fedora Server VM in VMware Workstation. Follow `vm/README.md`. See the Phases section in `SPEC.md`.
+Now: the virtual machine. Follow [its guide](docs/src/vm/index.md). Next: the test machine (spare laptop), then the real machine (tower).
 
 ## Secrets
 

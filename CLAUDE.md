@@ -6,6 +6,8 @@ Rules for Claude and any other AI agent working in this repo, plus the handoff l
 
 The concept and the implementation for a private home server. `SPEC.md` is the concept: what gets built and why, with example configs. Treat it as a starting point, not a blueprint; its examples can be wrong or out of date. The implementation files (compose files, host configs, scripts, systemd units, step-by-step guides) are what actually gets deployed. When an implementation differs from the spec, record the difference and the reason (in the handoff, and in the spec once the owner agrees); never diverge silently.
 
+The documentation is an mdBook in `docs/`: the concept (included from `SPEC.md`), the step-by-step guides, and the configuration (included from `host/` and the stack folders). Its *Working on this book* chapter (`docs/src/appendix/this-book.md`) explains how it's put together.
+
 ### Where things run
 
 This machine, where agents work, is only for writing the repo and for throwaway container tests. Phase 1 (a VMware Workstation VM) and the real server run on a separate, clean device. Guides must start from nothing: no files, tools or state from this machine; the repo reaches the server through `git clone`.
@@ -27,7 +29,7 @@ All container testing happens in temporary containers created for the test, neve
 
 ### 3. Never run anything on the owner's machine
 
-Don't start the stack, the apps or the scripts on the host, and don't change host settings (packages, services, firewall, SELinux, fstab, sysctl, users). The owner runs everything. Temporary test containers under rule 2 are the only exception.
+Don't start the stack, the apps or the scripts on the host, and don't change host settings (packages, services, firewall, SELinux, fstab, sysctl, users). Never install packages or run `dnf`, `cargo` or `mdbook` on the host; give the owner the commands instead. The owner runs everything. Temporary test containers under rule 2 are the only exception.
 
 ### 4. Test only in temporary containers, and clean up afterwards
 
@@ -63,11 +65,23 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 - Compose files: pinned minor version tags, ports bound to `${TS_IP}`, SELinux `:Z`/`:z` on every volume, non-root user, data under `/tank`.
 - Secrets only in gitignored `.env` files; keep `.env.example` in sync with every variable used.
 - Host scripts in Bash. Comments only where needed, explaining what a block does rather than each line.
-- Step-by-step guides: `vm/` holds the guide for the phase 1 VMware Workstation VM; a separate guide covers the real machine (phases 2 and 3). Each guide can be followed top to bottom on its own, with copy-pasteable commands.
+- Documentation goes in `docs/src`, with every chapter listed in `docs/src/SUMMARY.md`. Other folders exist only for files that get deployed.
+- Chapters include config files and spec sections instead of copying them, so there's one copy. Keep the `ANCHOR` comments in `SPEC.md`. Never include a `.env` file. Guide chapters use no includes, so they can also be read on GitHub.
+- Diagrams are Mermaid code blocks. When a config or guide changes, update the diagrams and tables that describe it, and the *Differences from the concept* chapter.
+- Step-by-step guides: `docs/src/vm/` holds the guide for the phase 1 VMware Workstation VM; a separate guide covers the real machine (phases 2 and 3). Each guide can be followed top to bottom on its own, with copy-pasteable commands.
 
 ## Session handoff
 
 Newest first. Keep each entry short: what changed, what was tested, what's open, what's next. New entries are added through rule 7.
+
+### 2026-12-18 (documentation as a book)
+
+- **Done:** `docs/`, an mdBook with the concept, the VM guide, the configuration and diagrams. `vm/README.md` moved to `docs/src/vm/`, one chapter per step, same step numbers, commands unchanged. `vm/` is gone: where older entries say `vm/README.md`, read `docs/src/vm/`. `SPEC.md` got `ANCHOR` comments, `docs/` in its repo layout and a test log entry. README and `.gitignore` (`docs/book/`) updated. Rule 3 and the conventions above now cover the book.
+- **Decisions:** the owner installs mdBook with cargo. Mermaid 12.4.1 (MIT, 5.7 MB) is stored in `docs/assets/` so the book works offline; 13.0.0 was only two days old. `docs/src/concept/differences.md` lists the differences from the spec; updating the spec itself still waits for the owner's OK.
+- **Tested:** see the spec's Tested section, 2026-12-18. Clean-up done.
+- **Settings friction:** the `mdbook` deny rule also seems to block Bash commands that only contain an `mdbook …` line as text; use the file editing tools for those.
+- **Open:** everything open in the 2026-12-17 entry, including what the owner checks while following the VM guide.
+- **Next:** owner runs the VM guide and reports results; then the real-machine guide and `downloads/`, both placeholders in `SUMMARY.md`.
 
 ### 2026-12-17 (VM implementation)
 

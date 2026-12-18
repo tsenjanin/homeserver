@@ -1,0 +1,16 @@
+[book]
+title = "Home server"
+description = "Setup guides, storage, configuration, maintenance and troubleshooting for the home server."
+language = "en"
+
+[build]
+# Fail on a chapter that SUMMARY.md lists but doesn't exist, instead of creating an empty one.
+create-missing = false
+# The configuration chapter shows files from these folders, so `mdbook serve` reloads when they change.
+extra-watch-dirs = ["../host", "../gitea"]
+
+[output.html]
+additional-js = ["assets/mermaid.min.js", "assets/diagrams.js"]
+additional-css = ["assets/book.css"]
+git-repository-url = "https://github.com/tsenjanin/homeserver"
+edit-url-template = "https://github.com/tsenjanin/homeserver/edit/main/docs/{path}"

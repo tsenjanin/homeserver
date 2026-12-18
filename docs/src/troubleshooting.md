@@ -1,0 +1,248 @@
+# Troubleshooting
+
+> [!NOTE]
+> UNVERIFIED: these steps haven't been tried on a running server yet. Try them in the VM before you need them.
+
+## Start here
+
+Most problems show up in one of these:
+
+```bash
+systemctl --failed              # did something fail to start?
+findmnt /tank                   # is the storage mounted? No output means no
+df -h /                         # is the system drive full?
+docker ps                       # is Gitea running?
+sudo journalctl -b -p err       # errors since the last boot
+```
+
+## I can't reach the server
+
+1. Is Tailscale switched on, on the phone or PC you're using?
+2. In the Tailscale admin console, is `nas` online?
+   - **Yes:** the server is fine, so it's the service. See [Gitea](#gitea-doesnt-load) or [the network drive](#the-network-drive-doesnt-connect).
+   - **No:** is the server on, and is its network cable in?
+3. Still nothing: connect a screen and keyboard (in the VM, use the VMware window), log in, and run:
+
+   ```bash
+   sudo systemctl restart tailscaled
+   tailscale status
+   ```
+
+   If it asks you to log in again, run `sudo tailscale up --ssh`.
+
+SSH over the normal home network doesn't work on purpose; only Tailscale does.
+
+## Gitea and the network drive are both down
+
+`tank` probably didn't mount. Docker waits for it on purpose, so Gitea never starts on an empty folder.
+
+```bash
+findmnt /tank
+sudo btrfs filesystem show
+```
+
+- **A drive is missing:** check its cables and reboot. If it's still missing, [it died](#a-drive-died).
+- **All drives are there:** mount it and start Docker again:
+
+  ```bash
+  sudo mount /tank
+  sudo systemctl start docker
+  ```
+
+## A drive died
+
+You need a new drive that's at least as big as the dead one. To find the dead one in the case, compare serial numbers: they're printed on the drives, and the names in `/dev/disk/by-id/` end with them.
+
+1. Swap the drives with the server off, then start it. `tank` won't mount by itself now.
+2. Mount it without the dead drive, and look up two things: the number (`devid`) missing from the list, and the new drive's name:
+
+   ```bash
+   sudo mount -o degraded LABEL=tank /tank
+   sudo btrfs filesystem show /tank
+   ls -l /dev/disk/by-id/
+   ```
+
+   If `LABEL=tank` isn't found, use the name of a working drive instead: `/dev/disk/by-id/<working-drive>`.
+
+3. Rebuild onto the new drive. This takes hours on a big drive:
+
+   ```bash
+   sudo btrfs replace start <missing-devid> /dev/disk/by-id/<new-drive> /tank
+   sudo btrfs replace status /tank
+   ```
+
+4. When it's finished, make sure everything has two copies again, then start Docker:
+
+   ```bash
+   sudo btrfs balance start -dconvert=raid1,soft -mconvert=raid1,soft /tank
+   sudo systemctl start docker
+   ```
+
+   If you converted to `raid1c3` when you [added a third drive](maintenance.md#add-a-drive), write `-mconvert=raid1c3,soft` instead.
+
+5. Only if the new drive is bigger, switch on the extra space:
+
+   ```bash
+   sudo btrfs filesystem resize <devid>:max /tank
+   ```
+
+> [!CAUTION]
+> Never put `degraded` in `/etc/fstab`. The server would then run on one copy without you noticing.
+
+## A drive dropped out and came back
+
+Usually a loose cable. Turn the server off, reseat the cables, start it, then repair what the drive missed and reset the error counters:
+
+```bash
+sudo btrfs scrub start -B /tank
+sudo btrfs device stats --reset /tank
+```
+
+If the errors come back with good cables, replace the drive.
+
+## My phone got an alert
+
+| Alert | What to do |
+| --- | --- |
+| `/tank is not mounted` | See [Gitea and the network drive are both down](#gitea-and-the-network-drive-are-both-down) |
+| `btrfs errors` | `sudo btrfs device stats /tank` shows which drive. Then do the same as for [a drive that dropped out](#a-drive-dropped-out-and-came-back) |
+| `SMART warning` | The drive is failing. Order a new one and replace it while it still works |
+| `btrfs-scrub-tank.service failed` | `journalctl -u btrfs-scrub-tank` and `sudo btrfs scrub status /tank` |
+| `tank-backup.service failed` | See [The backup failed](#the-backup-failed) |
+
+To replace a drive that still works, connect the new one next to it, find the old one's `devid` with `sudo btrfs filesystem show /tank`, and run:
+
+```bash
+sudo btrfs replace start <old-devid> /dev/disk/by-id/<new-drive> /tank
+```
+
+## Gitea doesn't load
+
+```bash
+cd ~/homeserver/gitea
+docker compose ps
+docker compose logs --tail 50
+```
+
+- **It isn't running:** `docker compose up -d`, and read the error if there is one.
+- **It's running but unreachable:** the server's Tailscale address may have changed. Compare the two, and if they differ, correct `TS_IP` in `.env` and run `docker compose up -d`:
+
+  ```bash
+  tailscale ip -4
+  grep TS_IP .env
+  ```
+
+## Gitea broke after an update
+
+Go back to the snapshot from before the update. Pushed code isn't affected, but issues and settings changed since then are lost.
+
+```bash
+cd ~/homeserver/gitea
+docker compose down
+sudo snapper -c appdata list
+sudo mv /tank/appdata/gitea /tank/appdata/gitea.broken
+sudo cp -a /tank/appdata/.snapshots/<number>/snapshot/gitea /tank/appdata/gitea
+```
+
+Put the old version back in `compose.yaml`, then run `docker compose up -d`. Delete `gitea.broken` once everything works.
+
+## The network drive doesn't connect
+
+- **Can't find the server:** switch Tailscale on and use the full name, `nas.<tailnet>.ts.net`.
+- **Wrong password:** it's the Samba password, not your login password. Set a new one with `sudo smbpasswd -a "$USER"`.
+- **Connects, but "access denied":** the security labels may be wrong. Reset them:
+
+  ```bash
+  sudo restorecon -Rv /tank/files/share
+  ```
+
+- **Anything else:** `systemctl status smb` and `sudo journalctl -u smb -n 50`.
+
+## "Permission denied", but the permissions look right
+
+That's usually SELinux. See what it blocked:
+
+```bash
+sudo ausearch -m avc -ts recent
+```
+
+- **A file you copied into `/etc` or `/usr/local`:** `sudo restorecon -v <file>`.
+- **A container's folder:** `docker compose up -d --force-recreate` in that stack's folder.
+
+Don't turn SELinux off.
+
+## I deleted a file
+
+Snapshots are taken every hour. Find one from before you deleted it and copy the file back:
+
+```bash
+sudo snapper -c files list
+sudo cp -a /tank/files/.snapshots/<number>/snapshot/share/<file> /tank/files/share/
+```
+
+If it's too old for the snapshots, get it from the backup, as in [Twice a year](maintenance.md#twice-a-year).
+
+## The disk is full
+
+**`/tank`:** delete what you don't need from `downloads` and `media` first; that frees space right away. Files deleted from `git`, `appdata` or `files` only free space once their snapshots are gone:
+
+```bash
+sudo btrfs filesystem usage /tank
+sudo snapper -c files list
+sudo snapper -c files delete <number>
+```
+
+If there's still no space after deleting, tidy up half-empty blocks:
+
+```bash
+sudo btrfs balance start -dusage=20 /tank
+```
+
+**The system drive (`/`):** clear unused Docker images, old logs and downloaded packages:
+
+```bash
+docker image prune -a
+sudo journalctl --vacuum-size=500M
+sudo dnf clean all
+```
+
+## The backup failed
+
+```bash
+sudo journalctl -u tank-backup -n 50
+```
+
+- **Network or login error:** check the internet connection and the restic lines in `/etc/homeserver/host.env`.
+- **"repository is already locked":** an earlier run was cut off. Make sure no backup is running, then unlock it:
+
+  ```bash
+  sudo bash -c 'set -a; . /etc/homeserver/host.env; restic unlock'
+  ```
+
+Then try again with `sudo systemctl start tank-backup`.
+
+## My phone gets no alerts
+
+Send a test:
+
+```bash
+sudo systemctl start notify-failure@test.service
+```
+
+If nothing arrives, check that `NTFY_TOPIC` in `/etc/homeserver/host.env` is the topic you follow in the ntfy app, and that the app may show notifications.
+
+## The system drive died
+
+Your data on `tank` is fine. Install a new drive and follow the setup guide again, with these differences:
+
+- Don't create `tank` again: skip `mkfs.btrfs` and the subvolumes. Only create the `/tank` folder, then mount it.
+- Fill in `host.env` and `gitea/.env` from your password manager, with the same values as before.
+- Skip creating the Gitea admin account; it's still in the database.
+- Snapper stops if a `.snapshots` folder already exists. Before setting it up, rename the old ones:
+
+  ```bash
+  for c in git appdata files; do sudo mv "/tank/$c/.snapshots" "/tank/$c/.snapshots-old"; done
+  ```
+
+> [!CAUTION]
+> `mkfs.btrfs` erases the drives. Never run it on drives that hold your data.

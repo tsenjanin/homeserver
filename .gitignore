@@ -1,2 +1,5 @@
 # Real env files hold secrets; only the .env.example templates are committed.
 .env
+
+# The built book; `mdbook build docs` recreates it.
+docs/book/
