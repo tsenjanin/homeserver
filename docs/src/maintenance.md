@@ -11,7 +11,7 @@ About 30 minutes once a month. The rest runs by itself:
 If a check finds a problem, or a scrub or backup fails, your phone gets an alert.
 
 > [!IMPORTANT]
-> Keep a copy of `/etc/homeserver/host.env` and `gitea/.env` in your password manager. They're in neither the repo nor the backup, and without the restic password in `host.env` the backup can't be opened.
+> Keep a copy of `/etc/homeserver/host.env` and `forgejo/.env` in your password manager. They're in neither the repo nor the backup, and without the restic password in `host.env` the backup can't be opened.
 
 ## Once a month
 
@@ -22,10 +22,10 @@ If a check finds a problem, or a scrub or backup fails, your phone gets an alert
    sudo reboot
    ```
 
-2. Update Gitea. This only brings fixes within the same version:
+2. Update Forgejo. This only brings fixes within the same version:
 
    ```bash
-   cd ~/homeserver/gitea
+   cd ~/homeserver/forgejo
    docker compose pull && docker compose up -d
    ```
 
@@ -73,19 +73,21 @@ sudo dnf system-upgrade download --releasever=<new-version>
 sudo dnf system-upgrade reboot
 ```
 
-## Upgrade Gitea to a new version
+## Upgrade Forgejo to a new version
+
+A new version comes out about every three months, and the old one stops getting fixes shortly after. Check [forgejo.org/releases](https://forgejo.org/releases/) once a month and upgrade when there's a new one.
 
 1. Read the release notes.
-2. Change the version in `gitea/compose.yaml` in the repo, then commit and push.
+2. Change the version in `forgejo/compose.yaml` in the repo, then commit and push.
 3. On the server, take a snapshot first, so you can go back:
 
    ```bash
-   sudo snapper -c appdata create --description "before Gitea upgrade"
+   sudo snapper -c appdata create --description "before Forgejo upgrade"
    cd ~/homeserver && git pull
-   cd gitea && docker compose pull && docker compose up -d
+   cd forgejo && docker compose pull && docker compose up -d
    ```
 
-If it goes wrong: [Gitea broke after an update](troubleshooting.md#gitea-broke-after-an-update).
+If it goes wrong: [Forgejo broke after an update](troubleshooting.md#forgejo-broke-after-an-update).
 
 ## Add a drive
 

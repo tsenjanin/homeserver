@@ -4,7 +4,7 @@
 set -euo pipefail
 subs=(git appdata files)
 
-# Back up read-only snapshots rather than the live folders, so the Gitea database is captured
+# Back up read-only snapshots rather than the live folders, so the Forgejo database is captured
 # in a consistent state. A run that failed half-way leaves its snapshots; the next run replaces them.
 mkdir -p /tank/.backup
 for s in "${subs[@]}"; do

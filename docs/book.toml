@@ -7,7 +7,7 @@ language = "en"
 # Fail on a chapter that SUMMARY.md lists but doesn't exist, instead of creating an empty one.
 create-missing = false
 # The configuration chapter shows files from these folders, so `mdbook serve` reloads when they change.
-extra-watch-dirs = ["../host", "../gitea"]
+extra-watch-dirs = ["../host", "../forgejo"]
 
 [output.html]
 additional-js = ["assets/mermaid.min.js", "assets/diagrams.js"]

@@ -41,7 +41,7 @@ So different sizes work fine. Same-size drives are just the easiest, since nothi
 
 Nothing is lost, and everything keeps working from the other copies. The daily health check sends an alert to your phone. Replace the drive soon: until then, part of your data exists only once.
 
-If the server restarts before you've replaced it, `tank` doesn't mount by itself. The server is still reachable, but Gitea and the network drive stay down until you step in. See [A drive died](troubleshooting.md#a-drive-died).
+If the server restarts before you've replaced it, `tank` doesn't mount by itself. The server is still reachable, but Forgejo and the network drive stay down until you step in. See [A drive died](troubleshooting.md#a-drive-died).
 
 ### Two drives die at once
 

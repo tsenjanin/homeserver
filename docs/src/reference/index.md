@@ -14,5 +14,5 @@ The server runs from these files. Host files are copied into place by hand, as t
 | `host/bin/*.sh` | `/usr/local/bin/` | [Timers, scripts and alerts](timers.md) |
 | `host/.env.example` | `/etc/homeserver/host.env`, filled in | [Timers, scripts and alerts](timers.md) |
 | `host/smb.conf` | `/etc/samba/smb.conf` | [Samba](samba.md) |
-| `gitea/compose.yaml` | Stays in the repo folder | [Gitea stack](gitea.md) |
-| `gitea/.env.example` | `gitea/.env`, filled in | [Gitea stack](gitea.md) |
+| `forgejo/compose.yaml` | Stays in the repo folder | [Forgejo stack](forgejo.md) |
+| `forgejo/.env.example` | `forgejo/.env`, filled in | [Forgejo stack](forgejo.md) |

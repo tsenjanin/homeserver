@@ -7,7 +7,7 @@ flowchart LR
     phone["Phone"] & pc["PC"] -- Tailscale --> services
     other["Anyone else"] -. blocked .-x services
     subgraph nas["nas"]
-        services["Gitea<br/>Network drive<br/>SSH and Cockpit"] --> tank[("tank<br/>two copies of everything")]
+        services["Forgejo<br/>Network drive<br/>SSH and Cockpit"] --> tank[("tank<br/>two copies of everything")]
     end
 ```
 

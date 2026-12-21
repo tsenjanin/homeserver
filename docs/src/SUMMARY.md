@@ -13,7 +13,7 @@
   - [Docker](vm/06-docker.md)
   - [Data disks and tank](vm/07-data-disks.md)
   - [Snapshots, checks and alerts](vm/08-snapshots-and-alerts.md)
-  - [Gitea](vm/09-gitea.md)
+  - [Forgejo](vm/09-forgejo.md)
   - [File share](vm/10-file-share.md)
   - [Phone and PC](vm/11-phone-and-pc.md)
   - [Lock down the LAN side](vm/12-lock-down-the-lan.md)
@@ -31,7 +31,7 @@
   - [Host settings](reference/host.md)
   - [Timers, scripts and alerts](reference/timers.md)
   - [Samba](reference/samba.md)
-  - [Gitea](reference/gitea.md)
+  - [Forgejo](reference/forgejo.md)
 
 # Keeping it running
 

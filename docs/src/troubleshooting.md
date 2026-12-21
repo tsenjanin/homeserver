@@ -11,7 +11,7 @@ Most problems show up in one of these:
 systemctl --failed              # did something fail to start?
 findmnt /tank                   # is the storage mounted? No output means no
 df -h /                         # is the system drive full?
-docker ps                       # is Gitea running?
+docker ps                       # is Forgejo running?
 sudo journalctl -b -p err       # errors since the last boot
 ```
 
@@ -19,7 +19,7 @@ sudo journalctl -b -p err       # errors since the last boot
 
 1. Is Tailscale switched on, on the phone or PC you're using?
 2. In the Tailscale admin console, is `nas` online?
-   - **Yes:** the server is fine, so it's the service. See [Gitea](#gitea-doesnt-load) or [the network drive](#the-network-drive-doesnt-connect).
+   - **Yes:** the server is fine, so it's the service. See [Forgejo](#forgejo-doesnt-load) or [the network drive](#the-network-drive-doesnt-connect).
    - **No:** is the server on, and is its network cable in?
 3. Still nothing: connect a screen and keyboard (in the VM, use the VMware window), log in, and run:
 
@@ -64,11 +64,11 @@ sudo systemctl start tailscaled
 sudo tailscale up --ssh
 ```
 
-Then switch off key expiry on the new `nas` again. The server has a new Tailscale IP now, so update `TS_IP` for Gitea too (see [Gitea doesn't load](#gitea-doesnt-load)).
+Then switch off key expiry on the new `nas` again. The server has a new Tailscale IP now, so update `TS_IP` for Forgejo too (see [Forgejo doesn't load](#forgejo-doesnt-load)).
 
-## Gitea and the network drive are both down
+## Forgejo and the network drive are both down
 
-`tank` probably didn't mount. Docker waits for it on purpose, so Gitea never starts on an empty folder.
+`tank` probably didn't mount. Docker waits for it on purpose, so Forgejo never starts on an empty folder.
 
 ```bash
 findmnt /tank
@@ -138,7 +138,7 @@ If the errors come back with good cables, replace the drive.
 
 | Alert | What to do |
 | --- | --- |
-| `/tank is not mounted` | See [Gitea and the network drive are both down](#gitea-and-the-network-drive-are-both-down) |
+| `/tank is not mounted` | See [Forgejo and the network drive are both down](#forgejo-and-the-network-drive-are-both-down) |
 | `btrfs errors` | `sudo btrfs device stats /tank` shows which drive. Then do the same as for [a drive that dropped out](#a-drive-dropped-out-and-came-back) |
 | `SMART warning` | The drive is failing. Order a new one and replace it while it still works |
 | `btrfs-scrub-tank.service failed` | `journalctl -u btrfs-scrub-tank` and `sudo btrfs scrub status /tank` |
@@ -150,10 +150,10 @@ To replace a drive that still works, connect the new one next to it, find the ol
 sudo btrfs replace start <old-devid> /dev/disk/by-id/<new-drive> /tank
 ```
 
-## Gitea doesn't load
+## Forgejo doesn't load
 
 ```bash
-cd ~/homeserver/gitea
+cd ~/homeserver/forgejo
 docker compose ps
 docker compose logs --tail 50
 ```
@@ -166,19 +166,19 @@ docker compose logs --tail 50
   grep TS_IP .env
   ```
 
-## Gitea broke after an update
+## Forgejo broke after an update
 
 Go back to the snapshot from before the update. Pushed code isn't affected, but issues and settings changed since then are lost.
 
 ```bash
-cd ~/homeserver/gitea
+cd ~/homeserver/forgejo
 docker compose down
 sudo snapper -c appdata list
-sudo mv /tank/appdata/gitea /tank/appdata/gitea.broken
-sudo cp -a /tank/appdata/.snapshots/<number>/snapshot/gitea /tank/appdata/gitea
+sudo mv /tank/appdata/forgejo /tank/appdata/forgejo.broken
+sudo cp -a /tank/appdata/.snapshots/<number>/snapshot/forgejo /tank/appdata/forgejo
 ```
 
-Put the old version back in `compose.yaml`, then run `docker compose up -d`. Delete `gitea.broken` once everything works.
+Put the old version back in `compose.yaml`, then run `docker compose up -d`. Delete `forgejo.broken` once everything works.
 
 ## The network drive doesn't connect
 
@@ -282,8 +282,8 @@ If nothing arrives, check that `NTFY_TOPIC` in `/etc/homeserver/host.env` is the
 Your data on `tank` is fine. Install a new drive and follow the setup guide again, with these differences:
 
 - Don't create `tank` again: skip `mkfs.btrfs` and the subvolumes. Only create the `/tank` folder, then mount it.
-- Fill in `host.env` and `gitea/.env` from your password manager, with the same values as before.
-- Skip creating the Gitea admin account; it's still in the database.
+- Fill in `host.env` and `forgejo/.env` from your password manager, with the same values as before.
+- Skip creating the Forgejo admin account; it's still in the database.
 - Snapper stops if a `.snapshots` folder already exists. Before setting it up, rename the old ones:
 
   ```bash

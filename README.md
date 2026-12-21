@@ -8,7 +8,7 @@ Private repo for my home server/NAS: Fedora Server, btrfs raid1, Docker Compose,
 - `SPEC.md`: the spec. What the server is and why: hardware, storage, services, backups, maintenance, hardening.
 - `CLAUDE.md`: rules for AI agents working in this repo, and the handoff log between sessions.
 - `host/`: host configuration (fstab, systemd units, scripts), copied into place by hand.
-- `gitea/`, `downloads/`: one Docker Compose stack each.
+- `forgejo/`, `downloads/`: one Docker Compose stack each.
 
 ## Read the docs
 
@@ -34,7 +34,7 @@ Real `.env` files are never committed. In each folder, copy `.env.example` to `.
 2. Base system: updates, Docker, Tailscale, firewalld, sysctl, Docker drop-in.
 3. Data drives: burn-in, create `tank`, subvolumes, fstab entry.
 4. Snapshots and timers: snapper, scrub, health check, backup.
-5. Stacks: `gitea` first, then `downloads`.
+5. Stacks: `forgejo` first, then `downloads`.
 6. Go through the hardening checklist.
 
 The spec says what each step needs; how each one is implemented is documented separately.

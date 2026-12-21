@@ -1,6 +1,6 @@
 # Virtual machine
 
-A throwaway Fedora Server VM in VMware Workstation that runs the whole server: `tank` (btrfs raid1 on two virtual disks), snapshots, health checks, Gitea, a network drive, and access to all of it from your PC and phone over Tailscale only. Follow it top to bottom. It takes an afternoon.
+A throwaway Fedora Server VM in VMware Workstation that runs the whole server: `tank` (btrfs raid1 on two virtual disks), snapshots, health checks, Forgejo, a network drive, and access to all of it from your PC and phone over Tailscale only. Follow it top to bottom. It takes an afternoon.
 
 ## What you need
 

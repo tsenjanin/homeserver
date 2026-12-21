@@ -62,7 +62,7 @@ sudo cp -a /tank/files/.snapshots/<number>/snapshot/share/<file> /tank/files/sha
    sudo systemctl start docker
    ```
 
-5. Reboot: `tank` mounts normally and Gitea comes back with its data.
+5. Reboot: `tank` mounts normally and Forgejo comes back with its data.
 
 ## Monthly maintenance
 

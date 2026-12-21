@@ -20,7 +20,7 @@ Open the link it prints in your PC's browser and log in. Then in the Tailscale a
 
 Running the guide again? Delete the old `nas` in the admin console first, and don't reuse the IP from last time: it changes. If `tailscale up` says the device "already exists", see [Troubleshooting](../troubleshooting.md#tailscale-says-device-with-nodekey--already-exists).
 
-## Values Gitea needs later
+## Values Forgejo needs later
 
 Note these two. The Tailscale IP (`100.x.y.z`):
 

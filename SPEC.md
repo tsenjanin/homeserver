@@ -364,6 +364,13 @@ Twice a year: test a restore, and remove old devices from the Tailscale admin co
 
 Each entry records the date, what was tested (image and exact version, or the config option), how it was tested, and the result, newest first. Only results from throwaway test containers or upstream docs and source go here; nothing tested on the server itself.
 
+**2026-12-21: Forgejo `codeberg.org/forgejo/forgejo:17.0-rootless` (Forgejo 17.0.4).** Ran `forgejo/compose.yaml` as project `claude-test-forgejo` with an override that swapped `/tank` for scratch folders and published only on `127.0.0.1:13000/12222`.
+- Upstream (2026-12-21): current release 17.0.4, supported until 2027-01-28; LTS 15.0.14, until 2027-07-15. Tags `17.0-rootless`, `17-rootless` and `17.0.4-rootless` exist. Gitea 1.22 is the last version Forgejo can upgrade in place, so Gitea 28.4 data can't be carried over.
+- Starts; every process (`dumb-init`, `gitea`) runs as the `user:` UID; `cap_drop: ALL` and `no-new-privileges` don't get in its way. The built-in SSH server listens on 2222 (log line `SSH server started on :2222`).
+- Unlike Gitea's rootless image there's no `/etc/gitea`: `FORGEJO__*` environment variables are written into `/var/lib/gitea/custom/conf/app.ini`, inside the data mount. Repositories go to `/var/lib/gitea/git/repositories` and LFS to `/var/lib/gitea/git/lfs`, both on the `git` mount. SQLite is at `/var/lib/gitea/data/gitea.db`. Internal paths and the process name still say `gitea`.
+- `forgejo` is a link to the `gitea` command in the image. `forgejo generate secret SECRET_KEY` prints a 43-character secret. `forgejo admin user create --admin --random-password` works.
+- Not tested: SELinux labels (none in the container), and a push over HTTP or SSH.
+
 **2026-12-18: mdBook 0.5.4 with Mermaid 12.4.1 (`fedora:45` container, `cargo install mdbook --locked`).** Built `docs/` from a copy of the repo without the `.env.example` files and opened the pages in headless Chromium.
 - The build has no errors or warnings, and no page has a broken internal link. Every included file resolves.
 - Diagrams render, also in a dark theme, and redraw when the theme is switched.

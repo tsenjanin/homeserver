@@ -76,6 +76,17 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 
 Newest first. Keep each entry short: what changed, what was tested, what's open, what's next. New entries are added through rule 7.
 
+### 2026-12-21 (Gitea → Forgejo)
+
+- **Done:** at the owner's request, Forgejo replaces Gitea: `codeberg.org/forgejo/forgejo:17.0-rootless`. `gitea/` is now `forgejo/`; data in `/tank/appdata/forgejo` (one mount: the image keeps `app.ini` in `custom/conf/` under the data folder, there's no `/etc/gitea`) and repos in `/tank/git/forgejo`; `FORGEJO__*` variables and `FORGEJO_SECRET_KEY`. Book: step 1.9 and the reference page renamed, every Gitea mention replaced; Maintenance says to upgrade when a new version is out (about every three months). No Gitea-to-Forgejo migration in the book, as asked. The owner got one-off commands to switch the running VM.
+- **Owner decision:** always the latest Forgejo release (pinned to its minor tag, like Gitea was), not the LTS.
+- **Tested:** see the spec's Tested section, 2026-12-21. Clean-up done; no `claude-test` leftovers; test-only images removed.
+- **`.env.example`:** written to the scratchpad and copied in by the owner (the `.env.*` deny rule); the owner removed `gitea/.env.example`.
+- **Differences from the spec:** the spec's concept still says Gitea (services table, example compose, update note); update it once the owner agrees. Where older entries say `gitea/`, read `forgejo/`. The Gitea 28 mirror-proxy watch item no longer applies; check Forgejo's push mirrors when setting them up.
+- **UNVERIFIED:** SELinux labels and pushes over HTTP and SSH with Forgejo; the owner checks them in the VM (steps 1.9 and 1.11).
+- **Open:** splitting multi-command blocks in `maintenance.md` and `troubleshooting.md` (from the previous entry) is still open; this session only renamed things there.
+- **Next:** unchanged from 2026-12-18.
+
 ### 2026-12-21 (one command per code block)
 
 - **Done:** at the owner's request while following the VM guide, every code block in `docs/src/vm/` now holds one command (multi-line `for` loops excepted); inline comments moved into the text. Commands unchanged, except `id -u; id -g` is now `id`. Convention added above.
