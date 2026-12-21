@@ -76,6 +76,19 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 
 Newest first. Keep each entry short: what changed, what was tested, what's open, what's next. New entries are added through rule 7.
 
+### 2026-12-21 (spec: Gitea → Forgejo)
+
+- **Done:** at the owner's request, `SPEC.md` now describes Forgejo instead of Gitea: the services table (`codeberg.org/forgejo/forgejo:17.0-rootless`, always the latest release), the version rule's example (`17.0`), the example compose (rootless, `2222:2222`, `/tank/appdata/forgejo` and `/tank/git/forgejo`), the SSH note, the repo layout, backups and the monthly update step (a new version about every three months). The Tested section is unchanged history.
+- **Spec differences:** this resolves review finding 1 from 2026-12-16 (the `git` subvolume now holds the repos) and the image and folder parts of 2026-12-17 difference 1. The rest of difference 1 (registration off, sign-in required, `cap_drop: ALL`, admin made with the CLI) and differences 2–6 still wait for the owner's OK.
+- **Next:** unchanged from 2026-12-18.
+
+### 2026-12-21 (Forgejo confirmed, code blocks split)
+
+- **Confirmed by the owner:** Forgejo works in the VM after switching it over with the one-off commands. This resolves the UNVERIFIED items in the entry below (SELinux labels, pushes over HTTP and SSH).
+- **Done:** every code block in `maintenance.md` and `troubleshooting.md` now holds one command (the `for` loop excepted); `&&` chains and inline comments moved into separate blocks and text. Commands unchanged, checked by diffing the command lines; `ls -l /dev/disk/by-id/` in "Add a drive" moved from the text into a block. The whole book now follows the one-command convention.
+- **Open:** the spec's concept still says Gitea; update it once the owner agrees.
+- **Next:** unchanged from 2026-12-18.
+
 ### 2026-12-21 (Gitea → Forgejo)
 
 - **Done:** at the owner's request, Forgejo replaces Gitea: `codeberg.org/forgejo/forgejo:17.0-rootless`. `gitea/` is now `forgejo/`; data in `/tank/appdata/forgejo` (one mount: the image keeps `app.ini` in `custom/conf/` under the data folder, there's no `/etc/gitea`) and repos in `/tank/git/forgejo`; `FORGEJO__*` variables and `FORGEJO_SECRET_KEY`. Book: step 1.9 and the reference page renamed, every Gitea mention replaced; Maintenance says to upgrade when a new version is out (about every three months). No Gitea-to-Forgejo migration in the book, as asked. The owner got one-off commands to switch the running VM.

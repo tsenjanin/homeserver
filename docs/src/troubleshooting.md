@@ -5,14 +5,34 @@
 
 ## Start here
 
-Most problems show up in one of these:
+Most problems show up in one of these. Did something fail to start?
 
 ```bash
-systemctl --failed              # did something fail to start?
-findmnt /tank                   # is the storage mounted? No output means no
-df -h /                         # is the system drive full?
-docker ps                       # is Forgejo running?
-sudo journalctl -b -p err       # errors since the last boot
+systemctl --failed
+```
+
+Is the storage mounted? No output means no:
+
+```bash
+findmnt /tank
+```
+
+Is the system drive full?
+
+```bash
+df -h /
+```
+
+Is Forgejo running?
+
+```bash
+docker ps
+```
+
+Errors since the last boot:
+
+```bash
+sudo journalctl -b -p err
 ```
 
 ## I can't reach the server
@@ -21,10 +41,13 @@ sudo journalctl -b -p err       # errors since the last boot
 2. In the Tailscale admin console, is `nas` online?
    - **Yes:** the server is fine, so it's the service. See [Forgejo](#forgejo-doesnt-load) or [the network drive](#the-network-drive-doesnt-connect).
    - **No:** is the server on, and is its network cable in?
-3. Still nothing: connect a screen and keyboard (in the VM, use the VMware window), log in, and run:
+3. Still nothing: connect a screen and keyboard (in the VM, use the VMware window), log in, and restart Tailscale:
 
    ```bash
    sudo systemctl restart tailscaled
+   ```
+
+   ```bash
    tailscale status
    ```
 
@@ -68,10 +91,13 @@ Then switch off key expiry on the new `nas` again. The server has a new Tailscal
 
 ## Forgejo and the network drive are both down
 
-`tank` probably didn't mount. Docker waits for it on purpose, so Forgejo never starts on an empty folder.
+`tank` probably didn't mount. Docker waits for it on purpose, so Forgejo never starts on an empty folder. Check whether it's mounted, and which drives the server sees:
 
 ```bash
 findmnt /tank
+```
+
+```bash
 sudo btrfs filesystem show
 ```
 
@@ -80,6 +106,9 @@ sudo btrfs filesystem show
 
   ```bash
   sudo mount /tank
+  ```
+
+  ```bash
   sudo systemctl start docker
   ```
 
@@ -88,31 +117,51 @@ sudo btrfs filesystem show
 You need a new drive that's at least as big as the dead one. To find the dead one in the case, compare serial numbers: they're printed on the drives, and the names in `/dev/disk/by-id/` end with them.
 
 1. Swap the drives with the server off, then start it. `tank` won't mount by itself now.
-2. Mount it without the dead drive, and look up two things: the number (`devid`) missing from the list, and the new drive's name:
+2. Mount it without the dead drive:
 
    ```bash
    sudo mount -o degraded LABEL=tank /tank
-   sudo btrfs filesystem show /tank
-   ls -l /dev/disk/by-id/
    ```
 
    If `LABEL=tank` isn't found, use the name of a working drive instead: `/dev/disk/by-id/<working-drive>`.
+
+   Look up the number (`devid`) missing from the list:
+
+   ```bash
+   sudo btrfs filesystem show /tank
+   ```
+
+   And the new drive's name:
+
+   ```bash
+   ls -l /dev/disk/by-id/
+   ```
 
 3. Rebuild onto the new drive. This takes hours on a big drive:
 
    ```bash
    sudo btrfs replace start <missing-devid> /dev/disk/by-id/<new-drive> /tank
+   ```
+
+   Check how far it is:
+
+   ```bash
    sudo btrfs replace status /tank
    ```
 
-4. When it's finished, make sure everything has two copies again, then start Docker:
+4. When it's finished, make sure everything has two copies again:
 
    ```bash
    sudo btrfs balance start -dconvert=raid1,soft -mconvert=raid1,soft /tank
-   sudo systemctl start docker
    ```
 
    If you converted to `raid1c3` when you [added a third drive](maintenance.md#add-a-drive), write `-mconvert=raid1c3,soft` instead.
+
+   Then start Docker:
+
+   ```bash
+   sudo systemctl start docker
+   ```
 
 5. Only if the new drive is bigger, switch on the extra space:
 
@@ -125,10 +174,15 @@ You need a new drive that's at least as big as the dead one. To find the dead on
 
 ## A drive dropped out and came back
 
-Usually a loose cable. Turn the server off, reseat the cables, start it, then repair what the drive missed and reset the error counters:
+Usually a loose cable. Turn the server off, reseat the cables and start it. Then repair what the drive missed:
 
 ```bash
 sudo btrfs scrub start -B /tank
+```
+
+And reset the error counters:
+
+```bash
 sudo btrfs device stats --reset /tank
 ```
 
@@ -154,7 +208,13 @@ sudo btrfs replace start <old-devid> /dev/disk/by-id/<new-drive> /tank
 
 ```bash
 cd ~/homeserver/forgejo
+```
+
+```bash
 docker compose ps
+```
+
+```bash
 docker compose logs --tail 50
 ```
 
@@ -163,18 +223,37 @@ docker compose logs --tail 50
 
   ```bash
   tailscale ip -4
+  ```
+
+  ```bash
   grep TS_IP .env
   ```
 
 ## Forgejo broke after an update
 
-Go back to the snapshot from before the update. Pushed code isn't affected, but issues and settings changed since then are lost.
+Go back to the snapshot from before the update. Pushed code isn't affected, but issues and settings changed since then are lost. Stop Forgejo:
 
 ```bash
 cd ~/homeserver/forgejo
+```
+
+```bash
 docker compose down
+```
+
+Find the number of the snapshot called "before Forgejo upgrade":
+
+```bash
 sudo snapper -c appdata list
+```
+
+Move the broken data aside and copy the snapshot back:
+
+```bash
 sudo mv /tank/appdata/forgejo /tank/appdata/forgejo.broken
+```
+
+```bash
 sudo cp -a /tank/appdata/.snapshots/<number>/snapshot/forgejo /tank/appdata/forgejo
 ```
 
@@ -219,10 +298,15 @@ Don't turn SELinux off.
 
 ## I deleted a file
 
-Snapshots are taken every hour. Find one from before you deleted it and copy the file back:
+Snapshots are taken every hour. Find one from before you deleted it:
 
 ```bash
 sudo snapper -c files list
+```
+
+Copy the file back:
+
+```bash
 sudo cp -a /tank/files/.snapshots/<number>/snapshot/share/<file> /tank/files/share/
 ```
 
@@ -230,11 +314,19 @@ If it's too old for the snapshots, get it from the backup, as in [Twice a year](
 
 ## The disk is full
 
-**`/tank`:** delete what you don't need from `downloads` and `media` first; that frees space right away. Files deleted from `git`, `appdata` or `files` only free space once their snapshots are gone:
+**`/tank`:** delete what you don't need from `downloads` and `media` first; that frees space right away. Files deleted from `git`, `appdata` or `files` only free space once their snapshots are gone. See how full it is:
 
 ```bash
 sudo btrfs filesystem usage /tank
+```
+
+List the snapshots, then delete old ones by number:
+
+```bash
 sudo snapper -c files list
+```
+
+```bash
 sudo snapper -c files delete <number>
 ```
 
@@ -244,11 +336,21 @@ If there's still no space after deleting, tidy up half-empty blocks:
 sudo btrfs balance start -dusage=20 /tank
 ```
 
-**The system drive (`/`):** clear unused Docker images, old logs and downloaded packages:
+**The system drive (`/`):** clear unused Docker images:
 
 ```bash
 docker image prune -a
+```
+
+Old logs:
+
+```bash
 sudo journalctl --vacuum-size=500M
+```
+
+And downloaded packages:
+
+```bash
 sudo dnf clean all
 ```
 

@@ -16,7 +16,7 @@ One always-on box that hosts git repos, file storage and downloads, is reachable
 
 The same repo carries through all three phases; only the hardware and the storage change.
 
-1. **VM on the main PC.** Fedora Server VM with Tailscale, Docker Compose and Gitea. Throwaway: the point is learning the stack and building the repo.
+1. **VM on the main PC.** Fedora Server VM with Tailscale, Docker Compose and Forgejo. Throwaway: the point is learning the stack and building the repo.
 2. **Spare laptop.** Same repo on real hardware, running 24/7 on wired Ethernet. Storage is the existing 2-bay USB enclosure with the manual mirroring already in use. Treat data here as test data: multi-drive btrfs over USB bridges is unreliable, so the real data pool waits for phase 3.
 3. **Full tower.** Once there is space. Internal enterprise HDDs in one btrfs raid1 filesystem, an HBA when the motherboard runs out of SATA ports. Moving = install Fedora Server, clone the repo, create the filesystem, copy data over, `docker compose up -d` per stack.
 
@@ -78,7 +78,7 @@ sudo firewall-cmd --permanent --zone="$(firewall-cmd --get-default-zone)" --remo
 sudo firewall-cmd --reload
 ```
 
-**Boot order:** Docker must start only after Tailscale has its IP and after `/tank` is mounted. The sysctl lets Docker bind to the Tailscale IP before it exists. The drop-in keeps Docker stopped if the data drives fail to mount, instead of letting Gitea start on an empty folder and look like a fresh install.
+**Boot order:** Docker must start only after Tailscale has its IP and after `/tank` is mounted. The sysctl lets Docker bind to the Tailscale IP before it exists. The drop-in keeps Docker stopped if the data drives fail to mount, instead of letting Forgejo start on an empty folder and look like a fresh install.
 
 ```bash
 echo 'net.ipv4.ip_nonlocal_bind = 1' | sudo tee /etc/sysctl.d/99-homeserver.conf
@@ -214,11 +214,11 @@ Use `raid1c3` in the `-mconvert` part once there are three or more drives. If th
 
 ## Services and how they are exposed
 
-Start with Gitea and file shares; add the rest only when there’s a real use for it.
+Start with Forgejo and file shares; add the rest only when there’s a real use for it.
 
 | Service | Purpose | Runs as | Reached at |
 | --- | --- | --- | --- |
-| Gitea | Git hosting, push-mirrors repos to Bitbucket or Azure Repos | `docker.gitea.com/gitea:1.26` | `nas:3000`, SSH on `nas:2222` |
+| Forgejo | Git hosting, push-mirrors repos to Bitbucket or Azure Repos | `codeberg.org/forgejo/forgejo:17.0-rootless`, always the latest release | `nas:3000`, SSH on `nas:2222` |
 | Samba | File shares mounted on laptop and phone | Host package (`dnf install samba`) | `nas:445` |
 | qBittorrent + gluetun | Downloads, routed through a VPN provider with a kill switch | `lscr.io/linuxserver/qbittorrent`, `qmcgaw/gluetun` | `nas:8080` |
 | Jellyfin (later) | Playing the media library | `jellyfin/jellyfin` | `nas:8096` |
@@ -226,7 +226,7 @@ Start with Gitea and file shares; add the rest only when there’s a real use fo
 Rules for every stack:
 
 - Every published port is bound to the Tailscale IP, kept in each stack’s `.env` as `TS_IP`.
-- Pin the minor version tag (`1.26`), never `:latest`. Update by hand during monthly maintenance.
+- Pin the minor version tag (`17.0`), never `:latest`. Update by hand during monthly maintenance.
 - Containers run as a normal user (`USER_UID`/`USER_GID` or `PUID`/`PGID`), never root.
 - Data lives under `/tank`, never inside the stack folder.
 - Every volume gets an SELinux label: `:Z` for a folder only that container uses, `:z` for one several containers share (the downloads folder that qBittorrent and Jellyfin both read). Never label system folders like `/home` or `/etc`.
@@ -234,12 +234,13 @@ Rules for every stack:
 ```yaml
 ports:
   - "${TS_IP}:3000:3000"
-  - "${TS_IP}:2222:22"
+  - "${TS_IP}:2222:2222"
 volumes:
-  - /tank/appdata/gitea:/data:Z
+  - /tank/appdata/forgejo:/var/lib/gitea:Z
+  - /tank/git/forgejo:/var/lib/gitea/git:Z
 ```
 
-Gitea’s `ROOT_URL` and `SSH_DOMAIN` are set to the MagicDNS name (`nas.<tailnet>.ts.net`) so clone URLs work from every device. Gitea uses port 2222 so it doesn’t collide with the host’s own SSH on 22.
+Forgejo’s `ROOT_URL` and `SSH_DOMAIN` are set to the MagicDNS name (`nas.<tailnet>.ts.net`) so clone URLs work from every device. The rootless image runs everything as one user, with Forgejo’s own SSH server on 2222, so it doesn’t collide with the host’s SSH on 22. Settings and the database go in `appdata`, repositories in the `git` subvolume; the paths inside the image still say `gitea`.
 
 Samba’s share folders need their own SELinux type, and should not also be mounted into containers, or the two labels fight:
 
@@ -278,7 +279,7 @@ homeserver/
 │   │   └── tank-backup.sh
 │   ├── smb.conf
 │   └── .env.example
-├── gitea/
+├── forgejo/
 │   ├── compose.yaml
 │   └── .env.example
 └── downloads/
@@ -286,7 +287,7 @@ homeserver/
     └── .env.example
 ```
 
-- Real `.env` files hold secrets (the VPN’s WireGuard key, Gitea’s secrets, the ntfy topic, restic’s password) and are gitignored; `.env.example` shows which variables exist.
+- Real `.env` files hold secrets (the VPN’s WireGuard key, Forgejo’s secrets, the ntfy topic, restic’s password) and are gitignored; `.env.example` shows which variables exist.
 - The repo itself lives on Bitbucket or Azure Repos, not only on the server, since it’s what you need to rebuild the server.
 - The README holds the install steps in order, so a rebuild is following a list rather than remembering.
 
@@ -296,12 +297,12 @@ raid1 covers one dead drive; backups cover everything else: deleted files, a bad
 
 | Data | Copies | How |
 | --- | --- | --- |
-| Git repos | Gitea, every laptop clone, a push mirror on Bitbucket or Azure Repos | Gitea push mirrors, automatic |
-| `appdata` (Gitea database, configs) | snapper snapshots plus a nightly offsite copy | restic to Backblaze B2 or a Hetzner Storage Box, run by `tank-backup.timer` |
+| Git repos | Forgejo, every laptop clone, a push mirror on Bitbucket or Azure Repos | Forgejo push mirrors, automatic |
+| `appdata` (Forgejo database, configs) | snapper snapshots plus a nightly offsite copy | restic to Backblaze B2 or a Hetzner Storage Box, run by `tank-backup.timer` |
 | `files` (documents, photos) | snapper snapshots, nightly offsite copy, occasional cold copy | restic as above, plus the USB enclosure kept unplugged |
 | `media`, `downloads` | None | Can be downloaded again |
 
-The nightly job backs up read-only snapshots rather than the live folders, so the Gitea database is captured in a consistent state. Old backups are thinned out in the same run.
+The nightly job backs up read-only snapshots rather than the live folders, so the Forgejo database is captured in a consistent state. Old backups are thinned out in the same run.
 
 ```bash
 #!/usr/bin/env bash
@@ -328,7 +329,7 @@ A backup counts only once a restore has worked: test one twice a year.
 About 30 minutes once a month. Security updates, scrubs, snapshots, health checks and backups already run on their own; this is the check that they did.
 
 1. `sudo dnf upgrade --refresh`, then reboot if the kernel changed.
-2. In each stack folder: `docker compose pull && docker compose up -d`. Read the release notes first when a new minor version comes out (1.26 to 1.27): Gitea migrates its database on first start, so take a snapshot before updating.
+2. In each stack folder: `docker compose pull && docker compose up -d`. Forgejo brings out a new version about every three months (17.0 to 18.0), and the old one stops getting fixes soon after, so move to each one. Read the release notes first: Forgejo migrates its database on first start, so take a snapshot before updating.
 3. `sudo btrfs scrub status /tank` and `sudo btrfs device stats /tank`: last scrub finished, all error counters zero.
 4. `sudo btrfs filesystem usage /tank`: at least 10% free, and unallocated space on every drive above \~5% (otherwise run the light balance from Storage layout).
 5. `sudo smartctl -A /dev/sdX` per drive: reallocated and pending sector counts not climbing.

@@ -15,10 +15,15 @@ If a check finds a problem, or a scrub or backup fails, your phone gets an alert
 
 ## Once a month
 
-1. Update the system, and reboot if there was a new kernel:
+1. Update the system:
 
    ```bash
    sudo dnf upgrade --refresh
+   ```
+
+   If there was a new kernel, reboot:
+
+   ```bash
    sudo reboot
    ```
 
@@ -26,18 +31,33 @@ If a check finds a problem, or a scrub or backup fails, your phone gets an alert
 
    ```bash
    cd ~/homeserver/forgejo
-   docker compose pull && docker compose up -d
    ```
 
-3. Check `tank`:
+   ```bash
+   docker compose pull
+   ```
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Check `tank`. The last scrub finished without errors:
 
    ```bash
    sudo btrfs scrub status /tank
-   sudo btrfs device stats /tank
-   sudo btrfs filesystem usage /tank
    ```
 
-   The last scrub finished without errors, every counter is 0, and at least 10% is free.
+   Every counter is 0:
+
+   ```bash
+   sudo btrfs device stats /tank
+   ```
+
+   At least 10% is free:
+
+   ```bash
+   sudo btrfs filesystem usage /tank
+   ```
 
 4. Check each drive's health (not in the VM):
 
@@ -65,11 +85,21 @@ If a check finds a problem, or a scrub or backup fails, your phone gets an alert
 
 ## Once a year
 
-Upgrade to the new Fedora release, about a month after it comes out:
+Upgrade to the new Fedora release, about a month after it comes out. First bring the current one up to date:
 
 ```bash
 sudo dnf upgrade --refresh
+```
+
+Download the new release:
+
+```bash
 sudo dnf system-upgrade download --releasever=<new-version>
+```
+
+Reboot into the upgrade. It takes a while, then the server starts on the new release:
+
+```bash
 sudo dnf system-upgrade reboot
 ```
 
@@ -83,19 +113,57 @@ A new version comes out about every three months, and the old one stops getting 
 
    ```bash
    sudo snapper -c appdata create --description "before Forgejo upgrade"
-   cd ~/homeserver && git pull
-   cd forgejo && docker compose pull && docker compose up -d
+   ```
+
+4. Get the new version from the repo:
+
+   ```bash
+   cd ~/homeserver
+   ```
+
+   ```bash
+   git pull
+   ```
+
+5. Start Forgejo on it:
+
+   ```bash
+   cd forgejo
+   ```
+
+   ```bash
+   docker compose pull
+   ```
+
+   ```bash
+   docker compose up -d
    ```
 
 If it goes wrong: [Forgejo broke after an update](troubleshooting.md#forgejo-broke-after-an-update).
 
 ## Add a drive
 
-Connect it, find its name with `ls -l /dev/disk/by-id/`, then add it and spread the existing files over all drives. The balance takes hours, but everything keeps working meanwhile:
+Connect it and find its name:
+
+```bash
+ls -l /dev/disk/by-id/
+```
+
+Add it:
 
 ```bash
 sudo btrfs device add /dev/disk/by-id/<new-drive> /tank
+```
+
+Spread the existing files over all drives. This takes hours, but everything keeps working meanwhile:
+
+```bash
 sudo btrfs balance start --bg --full-balance /tank
+```
+
+Check how far it is:
+
+```bash
 sudo btrfs balance status /tank
 ```
 
