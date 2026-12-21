@@ -32,6 +32,40 @@ sudo journalctl -b -p err       # errors since the last boot
 
 SSH over the normal home network doesn't work on purpose; only Tailscale does.
 
+## Tailscale says "device with nodekey … already exists"
+
+`sudo tailscale up` says this when the machine still has the Tailscale identity from an earlier setup, for example after reverting a VMware snapshot or running the guide again. Log the old identity out:
+
+```bash
+sudo tailscale logout
+```
+
+In the Tailscale admin console (**Machines**), delete the old `nas` if it's still listed, so the new one gets the name `nas` and not `nas-1`. Then log in again:
+
+```bash
+sudo tailscale up --ssh
+```
+
+If it still says the same, delete the saved identity and start Tailscale again:
+
+```bash
+sudo systemctl stop tailscaled
+```
+
+```bash
+sudo rm /var/lib/tailscale/tailscaled.state
+```
+
+```bash
+sudo systemctl start tailscaled
+```
+
+```bash
+sudo tailscale up --ssh
+```
+
+Then switch off key expiry on the new `nas` again. The server has a new Tailscale IP now, so update `TS_IP` for Gitea too (see [Gitea doesn't load](#gitea-doesnt-load)).
+
 ## Gitea and the network drive are both down
 
 `tank` probably didn't mount. Docker waits for it on purpose, so Gitea never starts on an empty folder.
@@ -154,6 +188,18 @@ Put the old version back in `compose.yaml`, then run `docker compose up -d`. Del
 
   ```bash
   sudo restorecon -Rv /tank/files/share
+  ```
+
+- **Connects, but the folder "does not exist":** SELinux stops Samba on the way to the share. See which folder:
+
+  ```bash
+  sudo ausearch -m avc -ts recent -c smbd
+  ```
+
+  If it names `unlabeled_t`, label `tank` and its subvolumes (this doesn't go into subfolders, so it leaves `.snapshots` alone):
+
+  ```bash
+  sudo restorecon -v /tank /tank/git /tank/appdata /tank/files /tank/media /tank/downloads
   ```
 
 - **Anything else:** `systemctl status smb` and `sudo journalctl -u smb -n 50`.

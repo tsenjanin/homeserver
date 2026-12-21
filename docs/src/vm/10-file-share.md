@@ -4,8 +4,17 @@ The `files` share is the network drive for your PC and phone. It points at `/tan
 
 ```bash
 sudo dnf install -y samba
+```
+
+```bash
 sudo cp /etc/samba/smb.conf /etc/samba/smb.conf.fedora
+```
+
+```bash
 sudo install -m 644 host/smb.conf /etc/samba/smb.conf
+```
+
+```bash
 testparm -s
 ```
 
@@ -15,9 +24,21 @@ The folder is owned by you and labelled so Samba may serve it:
 
 ```bash
 sudo mkdir /tank/files/share
+```
+
+```bash
 sudo chown "$(id -u):$(id -g)" /tank/files/share
+```
+
+```bash
 sudo semanage fcontext -a -t samba_share_t "/tank/files/share(/.*)?"
+```
+
+```bash
 sudo restorecon -Rv /tank/files/share
+```
+
+```bash
 ls -dZ /tank/files/share
 ```
 
@@ -29,7 +50,13 @@ Give your user a Samba password (separate from the login password; only users wi
 
 ```bash
 sudo smbpasswd -a "$USER"
+```
+
+```bash
 sudo systemctl enable --now smb
+```
+
+```bash
 sudo ss -tlnp | grep ':445\b'
 ```
 

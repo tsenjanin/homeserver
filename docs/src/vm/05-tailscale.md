@@ -2,30 +2,43 @@
 
 ```bash
 sudo dnf config-manager addrepo --from-repofile=https://pkgs.tailscale.com/stable/fedora/tailscale.repo
+```
+
+```bash
 sudo dnf install -y tailscale
+```
+
+```bash
 sudo systemctl enable --now tailscaled
+```
+
+```bash
 sudo tailscale up --ssh
 ```
 
 Open the link it prints in your PC's browser and log in. Then in the Tailscale admin console (**Machines**), on `nas`: **⋯ › Disable key expiry**.
 
+Running the guide again? Delete the old `nas` in the admin console first, and don't reuse the IP from last time: it changes. If `tailscale up` says the device "already exists", see [Troubleshooting](../troubleshooting.md#tailscale-says-device-with-nodekey--already-exists).
+
 ## Values Gitea needs later
 
-Note these two:
+Note these two. The Tailscale IP (`100.x.y.z`):
 
 ```bash
 tailscale ip -4
+```
+
+The MagicDNS name (`nas.<tailnet>.ts.net`):
+
+```bash
 tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'
 ```
 
-The first is the Tailscale IP (`100.x.y.z`), the second the MagicDNS name (`nas.<tailnet>.ts.net`).
-
 ## Connect your PC
 
-Install Tailscale on your PC too and log in with the same account. Check that the PC reaches the VM over the tailnet:
+Install Tailscale on your PC too and log in with the same account. On the PC, check that it reaches the VM over the tailnet:
 
 ```bash
-# on the PC
 ssh <your-user>@nas
 ```
 
@@ -35,6 +48,9 @@ The first Tailscale SSH connection may ask you to confirm in the browser.
 
 ```bash
 sudo firewall-cmd --permanent --zone=trusted --add-interface=tailscale0
+```
+
+```bash
 sudo firewall-cmd --reload
 ```
 

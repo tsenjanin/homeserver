@@ -11,12 +11,30 @@ Install Tailscale, log in with the same account, switch it on. `nas` appears in 
 
 ## PC
 
-With Tailscale on, log in to Gitea at `http://nas.<tailnet>.ts.net:3000`, change the temporary password, add your PC's SSH public key (**Settings › SSH / GPG Keys**), create a test repo, then:
+With Tailscale on, log in to Gitea at `http://nas.<tailnet>.ts.net:3000`, change the temporary password, add your PC's SSH public key (**Settings › SSH / GPG Keys**), create a test repo, then on the PC:
 
 ```bash
-# on the PC
 git clone ssh://git@nas.<tailnet>.ts.net:2222/<your-name>/<repo>.git
-cd <repo> && echo hello > README.md && git add README.md && git commit -m test && git push
+```
+
+```bash
+cd <repo>
+```
+
+```bash
+echo hello > README.md
+```
+
+```bash
+git add README.md
+```
+
+```bash
+git commit -m test
+```
+
+```bash
+git push
 ```
 
 On the VM the push lands in the git subvolume:
@@ -31,7 +49,8 @@ Address `\\nas.<tailnet>.ts.net\files` on Windows, `smb://nas.<tailnet>.ts.net/f
 
 - Windows: File Explorer › This PC › **Map network drive**, tick *Reconnect at sign-in* and *Connect using different credentials*.
 - macOS: Finder › Go › **Connect to Server**.
-- Linux: the file manager's address bar or *Other Locations*.
+- Linux, KDE: Dolphin › Network › **Add Network Folder**, type *Microsoft Windows network drive*, server `nas.<tailnet>.ts.net`, folder `files`.
+- Linux, GNOME: Files › **Other Locations**, then *Connect to Server*.
 - iPhone/iPad: Files › **⋯ › Connect to Server**, then *Registered User*.
 - Android: there's no built-in SMB client; use a file manager that supports SMB, such as Material Files (open source).
 

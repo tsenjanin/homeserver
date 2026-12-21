@@ -8,8 +8,17 @@ After it comes back:
 
 ```bash
 findmnt /tank
+```
+
+```bash
 systemctl is-active docker smb
+```
+
+```bash
 docker ps
+```
+
+```bash
 sudo ss -tlnp | grep -E ':(3000|2222|445)\b'
 ```
 

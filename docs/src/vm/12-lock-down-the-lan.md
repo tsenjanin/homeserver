@@ -4,8 +4,17 @@ Only once SSH over Tailscale works from your PC ([step 1.5](05-tailscale.md)):
 
 ```bash
 sudo firewall-cmd --permanent --zone="$(firewall-cmd --get-default-zone)" --remove-service=ssh --remove-service=cockpit
+```
+
+```bash
 sudo firewall-cmd --reload
+```
+
+```bash
 sudo firewall-cmd --list-all
+```
+
+```bash
 sudo firewall-cmd --list-all --zone=trusted
 ```
 

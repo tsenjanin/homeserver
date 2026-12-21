@@ -9,7 +9,13 @@ for c in git appdata files; do
   sudo snapper -c "$c" create-config "/tank/$c"
   sudo snapper -c "$c" set-config TIMELINE_LIMIT_HOURLY=24 TIMELINE_LIMIT_DAILY=30 TIMELINE_LIMIT_WEEKLY=0 TIMELINE_LIMIT_MONTHLY=6 TIMELINE_LIMIT_QUARTERLY=0 TIMELINE_LIMIT_YEARLY=0
 done
+```
+
+```bash
 sudo systemctl enable --now snapper-timeline.timer snapper-cleanup.timer
+```
+
+```bash
 sudo snapper list-configs
 ```
 
@@ -25,6 +31,9 @@ echo "nas-$(openssl rand -hex 16)"
 
 ```bash
 sudo install -m 600 -D host/.env.example /etc/homeserver/host.env
+```
+
+```bash
 sudo nano /etc/homeserver/host.env
 ```
 
@@ -34,18 +43,43 @@ Set `NTFY_TOPIC` to your topic and `SMART_CHECK=no` (virtual disks have no SMART
 
 ```bash
 sudo install -m 755 host/bin/tank-health.sh host/bin/tank-backup.sh /usr/local/bin/
+```
+
+```bash
 sudo install -m 644 host/systemd/* /etc/systemd/system/
+```
+
+```bash
 sudo systemctl daemon-reload
+```
+
+```bash
 sudo systemctl enable --now btrfs-scrub-tank.timer tank-health.timer
 ```
 
-Test them:
+Test them. Your phone should get "nas: test failed, …":
 
 ```bash
-sudo systemctl start notify-failure@test.service   # your phone should get "nas: test failed, …"
-sudo systemctl start tank-health.service           # no notification: everything is healthy
+sudo systemctl start notify-failure@test.service
+```
+
+The health check sends nothing, because everything is healthy:
+
+```bash
+sudo systemctl start tank-health.service
+```
+
+```bash
 systemctl status tank-health.service --no-pager
-sudo systemctl start btrfs-scrub-tank.service      # seconds on empty disks
+```
+
+A scrub takes seconds on empty disks:
+
+```bash
+sudo systemctl start btrfs-scrub-tank.service
+```
+
+```bash
 sudo btrfs scrub status /tank
 ```
 
@@ -55,7 +89,16 @@ The real target is offsite (Backblaze B2 or a Hetzner Storage Box); in the VM a 
 
 ```bash
 sudo bash -c 'set -a; . /etc/homeserver/host.env; restic init'
+```
+
+```bash
 sudo systemctl start tank-backup.service
+```
+
+```bash
 sudo bash -c 'set -a; . /etc/homeserver/host.env; restic snapshots'
+```
+
+```bash
 sudo systemctl enable --now tank-backup.timer
 ```

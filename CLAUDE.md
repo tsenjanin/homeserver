@@ -67,6 +67,7 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 - Host scripts in Bash. Comments only where needed, explaining what a block does rather than each line.
 - Documentation goes in `docs/src`, with every chapter listed in `docs/src/SUMMARY.md`. Other folders exist only for files that get deployed.
 - Keep the book stupid simple: short, plain words, one way to do each thing. Add a diagram (a Mermaid code block) only if it explains something words don't. Don't explain the concept or organise by phases.
+- One command per code block, so each copies with one click. A multi-line command (a `for` loop) stays in one block; comments and expected output go in the text, not the block.
 - One numbered chapter per machine, with its steps as sub-chapters (1.1, 1.2, …): virtual machine, test machine (spare laptop), real machine (tower). `docs/src/vm/` is the first. Each guide can be followed top to bottom on its own, with copy-pasteable commands.
 - Maintenance and Troubleshooting are always the last two chapters. When something breaks or gets fixed, add it to Troubleshooting.
 - Chapters include config files instead of copying them, so there's one copy. Never include a `.env` file. Keep the `ANCHOR` comments around the hardware section in `SPEC.md`.
@@ -74,6 +75,16 @@ cp /tmp/claude-scratch/CLAUDE.md CLAUDE.md
 ## Session handoff
 
 Newest first. Keep each entry short: what changed, what was tested, what's open, what's next. New entries are added through rule 7.
+
+### 2026-12-21 (one command per code block)
+
+- **Done:** at the owner's request while following the VM guide, every code block in `docs/src/vm/` now holds one command (multi-line `for` loops excepted); inline comments moved into the text. Commands unchanged, except `id -u; id -g` is now `id`. Convention added above.
+- **Found while following the VM guide:** on a repeat run, `tailscale up` failed with "device with nodekey … already exists" (the VM kept its Tailscale identity from the earlier run). Added to Troubleshooting, with a note in step 1.5 to delete the old `nas` first. **Confirmed by the owner:** `tailscale logout`, then `up` fixed it. UNVERIFIED: the fallback (remove `/var/lib/tailscale/tailscaled.state`), kept in Troubleshooting for when logout isn't enough.
+- **Bug found in the VM (Samba):** Dolphin said `smb://nas…/files` "does not exist"; `log.smbd` showed `canonicalize_connect_path failed`, and AVCs showed `smbd_t` denied `search` on `unlabeled_t`, first `/tank`, then `/tank/files`. A fresh `mkfs.btrfs` root has no SELinux label and the subvolumes inherit that. `restorecon -v /tank` (→ `default_t`) got smbd past `/tank` in the owner's VM, so `default_t` is searchable. Fix: step 1.7 now runs a non-recursive `restorecon` on `/tank` and the five subvolumes; Troubleshooting entry added. Container tests can't catch this (no SELinux). **Confirmed by the owner:** after labelling the subvolumes the share opens and files can be created.
+- **Gitea unreachable in the browser** after the Tailscale reset. **Cause (owner):** `.env` still had the old run's `TS_IP`; with `ip_nonlocal_bind` Docker binds it without error, so Gitea runs but is unreachable. Steps 1.5 and 1.9 now say not to reuse the IP, the `ss` check compares against `tailscale ip -4`, and the Tailscale troubleshooting entry points to updating `TS_IP`.
+- **KDE:** step 1.11 now has Dolphin steps for the network drive.
+- **Open:** `maintenance.md` and `troubleshooting.md` still have multi-command blocks; split them the same way when next touched.
+- **Next:** unchanged from 2026-12-18.
 
 ### 2026-12-18 (documentation as a book)
 

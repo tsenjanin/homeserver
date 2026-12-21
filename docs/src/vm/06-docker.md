@@ -2,9 +2,21 @@
 
 ```bash
 sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+```
+
+```bash
 sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+```bash
 sudo install -m 644 -D host/docker/daemon.json /etc/docker/daemon.json
+```
+
+```bash
 sudo systemctl enable --now docker
+```
+
+```bash
 sudo usermod -aG docker "$USER"
 ```
 
